@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+httpx2  # test client used by FastAPI TestClient
+ruff>=0.6
