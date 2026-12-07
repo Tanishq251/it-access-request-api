@@ -17,7 +17,7 @@ Built with **FastAPI**, **Pydantic** and **SQLite**, with simulated single sign 
 | Separation of duties | Nobody can approve their own request |
 | Safe concurrency | Two approvers clicking at once: only the first decision counts, the second gets **409** |
 | Audit trail | Who created, approved or rejected each request, when, and why |
-| Testing | 34 tests: unit tests for rules and policy, end to end tests through HTTP |
+| Testing | 125 tests: unit tests for rules and policy, end to end tests through HTTP, edge cases and seeded random data |
 
 ## How a request flows
 
@@ -47,6 +47,9 @@ app/
 tests/
   test_models_and_policy.py   unit tests
   test_api.py                 end to end tests through HTTP
+  test_edge_cases.py          boundaries, bad input, auth corner cases, seeded random data
+scripts/
+  seed_demo_data.py           fill the local database with random dummy requests
 ```
 
 The layers are kept apart on purpose: `policy.py` has no web code and `main.py` has no SQL, so each part can be read and tested on its own.
@@ -61,7 +64,14 @@ pip install -r requirements-dev.txt
 uvicorn app.main:create_app --factory --reload
 ```
 
-Open **http://127.0.0.1:8000/docs** for interactive API documentation. Click **Authorize** and enter one of the demo tokens.
+Open **http://127.0.0.1:8000/docs** for interactive API documentation (http://127.0.0.1:8000 redirects there). Click **Authorize** and enter one of the demo tokens.
+
+To start with some data, fill the database with random dummy requests first:
+
+```bash
+python scripts/seed_demo_data.py --count 40          # add 40 random requests
+python scripts/seed_demo_data.py --reset --seed 1    # start over, same data every time
+```
 
 ### Demo users
 
@@ -113,6 +123,8 @@ ruff check .
 ```
 
 Each test gets its own temporary database, so tests never affect each other or your local data.
+
+`tests/test_edge_cases.py` covers boundary values (justification 19/20/500/501 characters, duration 0/1/365/366 days, admin 30/31 days), odd but valid input (spacing, upper case, unicode, SQL injection text), malformed JSON, bad auth headers, every app and access level combination, and randomized requests and decisions. The random tests use a fixed seed, so a failure always reproduces.
 
 ## Run with Docker
 
